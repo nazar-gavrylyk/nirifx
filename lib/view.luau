@@ -8,7 +8,8 @@ function M.build(s: types.State, h: types.Handlers)
   local children = {}
 
   table.insert(children, ui.row({ align = "center", justify = "space_between", gap = 8 }, {
-    ui.label({ text = "nirifx", fontSize = 16, fontWeight = "bold", color = "on_surface", flexGrow = 1 }),
+    ui.glyph({ name = "sparkles", size = 18, color = "primary" }),
+    ui.label({ text = "Nirifx", fontSize = 16, fontWeight = "bold", color = "on_surface", flexGrow = 1 }),
     ui.button({ glyph = "close", variant = "ghost", onClick = h.close }),
   }))
 
@@ -33,23 +34,37 @@ function M.build(s: types.State, h: types.Handlers)
       onClick = h.fetch,
     }))
   else
-    local rows = {}
+    local COLS = 3
+    local grid, cells = {}, {}
 
     for _, name in ipairs(s.shaders) do
       local n = name
 
-      table.insert(rows, ui.button({
+      table.insert(cells, ui.button({
         key = "s-" .. n,
         text = n,
         contentAlign = "start",
+        flexGrow = 1,
         variant = (n == s.selected) and "primary" or "ghost",
         onClick = function()
           h.select(n)
         end,
       }))
+
+      if #cells == COLS then
+        table.insert(grid, ui.row({ gap = 6 }, cells))
+        cells = {}
+      end
     end
 
-    table.insert(children, ui.scroll({ flexGrow = 1, gap = 2 }, rows))
+    if #cells > 0 then
+      while #cells < COLS do
+        table.insert(cells, ui.spacer({ flexGrow = 1 }))
+      end
+      table.insert(grid, ui.row({ gap = 6 }, cells))
+    end
+
+    table.insert(children, ui.scroll({ flexGrow = 1, gap = 6 }, grid))
 
     if s.selected then
       local idx = 1
