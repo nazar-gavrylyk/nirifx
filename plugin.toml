@@ -13,7 +13,7 @@ description  = "Browse and apply niri window-open/close GLSL shaders without han
 [[panel]]
 id        = "panel"
 entry     = "panel.luau"
-width     = 560
+width     = 860
 height    = 520
 placement = "floating"
 position  = "center"
