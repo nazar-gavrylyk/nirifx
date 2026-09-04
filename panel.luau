@@ -46,6 +46,22 @@ local function contains(t: { string }, v: string): boolean
   return false
 end
 
+local function loadApplied(): string?
+  local raw = noctalia.readFile(STATE_PATH)
+
+  if not raw then
+    return nil
+  end
+
+  local decoded = noctalia.json.decode(raw)
+
+  if type(decoded) ~= "table" or type(decoded.applied) ~= "string" then
+    return nil
+  end
+
+  return decoded.applied
+end
+
 local function selectShader(name: string)
   state.selected = name
   local dur, crv = shaders.readConfig(name)
@@ -74,11 +90,14 @@ local function doFetch()
 
     if err then
       state.errorMsg = err
-    else
-      state.shaders = shaders.list()
-      if #state.shaders == 0 then
-        state.errorMsg = "Fetch finished but no shaders were found in the repo."
-      end
+      render()
+      return
+    end
+
+    state.shaders = shaders.list()
+
+    if #state.shaders == 0 then
+      state.errorMsg = "Fetch finished but no shaders were found in the repo."
     end
 
     render()
@@ -143,9 +162,13 @@ handlers = {
   end,
   setCurve = function(v: string)
     local i = tonumber(v)
-    if i then
-      state.curve = state.curves[i + 1] or state.curves[i] or state.curve
+
+    if not i then
+      render()
+      return
     end
+
+    state.curve = state.curves[i + 1] or state.curves[i] or state.curve
     render()
   end,
 }
@@ -155,20 +178,13 @@ render = function()
 end
 
 function onOpen(_context: string?)
-  local raw = noctalia.readFile(STATE_PATH)
-
-  if raw then
-    local decoded = noctalia.json.decode(raw)
-    if type(decoded) == "table" and type(decoded.applied) == "string" then
-      state.applied = decoded.applied
-    end
-  end
-
+  state.applied = loadApplied()
   state.shaders = shaders.list()
 
   if state.applied and contains(state.shaders, state.applied) then
     selectShader(state.applied)
-  else
-    render()
+    return
   end
+
+  render()
 end

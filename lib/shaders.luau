@@ -61,10 +61,11 @@ function M.fetch(onDone)
   local started = noctalia.runAsync(argv, function(result)
     if result and result.exitCode == 0 then
       onDone(nil)
-    else
-      local err = result and result.stderr or ""
-      onDone("git failed: " .. noctalia.string.trim(err))
+      return
     end
+
+    local err = result and result.stderr or ""
+    onDone("git failed: " .. noctalia.string.trim(err))
   end)
 
   if not started then
