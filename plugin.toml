@@ -1,0 +1,34 @@
+id           = "nazar/nirifx"
+name         = "nirifx"
+version      = "0.1.0"
+plugin_api   = 9
+author       = "nazar"
+license      = "MIT"
+dependencies = ["git"]
+tags         = ["niri", "shaders", "animations"]
+icon         = "sparkles"
+description  = "Browse and apply niri window-open/close GLSL shaders without hand-editing your niri config."
+
+
+[[panel]]
+id        = "panel"
+entry     = "panel.luau"
+width     = 560
+height    = 520
+placement = "floating"
+position  = "center"
+
+
+[[setting]]
+key            = "niri_config"
+type           = "string"
+label_key      = "settings.niri_config.label"
+description_key = "settings.niri_config.description"
+default        = "~/.config/niri/config.kdl"
+
+[[setting]]
+key            = "shaders_repo"
+type           = "string"
+label_key      = "settings.shaders_repo.label"
+description_key = "settings.shaders_repo.description"
+default        = "https://github.com/nazar-gavrylyk/niri-shaders.git"

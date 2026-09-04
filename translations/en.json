@@ -1,0 +1,6 @@
+{
+  "settings.niri_config.label": "niri config path",
+  "settings.niri_config.description": "Path to your niri config.kdl. nirifx.kdl is written next to it and included as the last line.",
+  "settings.shaders_repo.label": "Shader repo URL",
+  "settings.shaders_repo.description": "Git URL of the niri shader collection. Shallow-cloned into the plugin data directory on first fetch."
+}
