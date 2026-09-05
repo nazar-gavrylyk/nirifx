@@ -143,9 +143,9 @@ local function doApply()
   end
 
   state.applied = state.selected
-  noctalia.writeFile(STATE_PATH, noctalia.json.encode({ applied = state.applied }))
+  noctalia.writeFile(STATE_PATH, (noctalia.json.encode({ applied = state.applied }) :: string))
   state.status = "idle"
-  noctalia.notify("nirifx", "Applied " .. state.applied .. " — open or close a window to see it.")
+  noctalia.notify("nirifx", "Applied " .. (state.applied :: string) .. " — open or close a window to see it.")
 
   render()
 end
