@@ -20,7 +20,7 @@ do
 end
 
 local NIRIFX_PATH = (string.match(CONFIG_PATH, "^(.*)/[^/]*$") or ".") .. "/nirifx.kdl"
-local STATE_PATH = noctalia.pluginDataDir() .. "/state.json"
+local STATE_PATH = (noctalia.pluginDataDir() :: string) .. "/state.json"
 
 local state: types.State = {
   shaders = {},

@@ -3,7 +3,7 @@
 local DEFAULT_REPO = "https://github.com/nazar-gavrylyk/niri-shaders.git"
 
 local M = {}
-M.dir = noctalia.pluginDataDir() .. "/repo"
+M.dir = (noctalia.pluginDataDir() :: string) .. "/repo"
 
 local function repoUrl()
   local url = noctalia.getConfig("shaders_repo")
