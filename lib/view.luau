@@ -79,7 +79,7 @@ local function appendShaders(children, s: types.State, h: types.Handlers)
 
     table.insert(children, ui.row({ gap = 8, align = "center" }, {
       ui.label({ text = "Duration (ms)", color = "on_surface_variant" }),
-      ui.input({ key = "dur-" .. s.selected, value = s.duration, onChange = h.setDuration }),
+      ui.input({ key = "dur-" .. s.selected, value = s.duration, onChange = h.setDuration, width = 60 }),
       ui.label({ text = "Curve", color = "on_surface_variant" }),
       ui.select({ options = s.curves, selectedIndex = idx - 1, onChange = h.setCurve }),
     }))
