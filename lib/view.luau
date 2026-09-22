@@ -201,15 +201,17 @@ local function rightPane(s: types.State, h: types.Handlers)
     table.insert(body, timingRow(s, h, s.mode))
   end
 
-  table.insert(body, ui.spacer({ flexGrow = 1 }))
-  table.insert(body, ui.row({ align = "center", justify = "space_between" }, {
+  table.insert(body, ui.spacer({ key = "action-spacer", flexGrow = 1 }))
+  table.insert(body, ui.row({ key = "action-row", align = "center", justify = "space_between" }, {
     ui.button({
+      key = "action-clear",
       text = "Clear",
       variant = "ghost",
       enabled = live and s.status == "idle",
       onClick = h.clear,
     }),
     ui.button({
+      key = "action-apply",
       text = "Apply",
       variant = "primary",
       enabled = s.status == "idle",
