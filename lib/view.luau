@@ -120,27 +120,21 @@ local function sidebar(s: types.State, h: types.Handlers)
     local n = name
     local onOpen, onClose = isApplied(s, n)
 
-    local cells = {
-      ui.button({
-        key = "s-" .. n,
-        text = n,
-        contentAlign = "start",
-        flexGrow = 1,
-        controlSize = "sm",
-        enabled = not cloning,
-        selected = n == s.selected,
-        variant = (n == s.selected) and "primary" or "ghost",
-        onClick = function()
-          h.select(n)
-        end,
-      }),
-    }
-
-    if onOpen or onClose then
-      table.insert(cells, ui.glyph({ name = "point-filled", size = 8, color = "primary" }))
-    end
-
-    table.insert(rows, ui.row({ gap = 4, align = "center" }, cells))
+    table.insert(rows, ui.button({
+      key = "s-" .. n,
+      text = n,
+      glyph = (onOpen or onClose) and "point-filled" or nil,
+      glyphSize = 8,
+      contentAlign = "start",
+      flexGrow = 1,
+      controlSize = "sm",
+      enabled = not cloning,
+      selected = n == s.selected,
+      variant = (n == s.selected) and "primary" or "ghost",
+      onClick = function()
+        h.select(n)
+      end,
+    }))
   end
 
   local count = tostring(#s.shaders)
