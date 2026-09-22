@@ -79,10 +79,10 @@ local function timingRow(s: types.State, h: types.Handlers, dir: string)
   local onDur = isOpen and h.setOpenDur or h.setCloseDur
   local onCurve = isOpen and h.setOpenCurve or h.setCloseCurve
 
-  local cells = {}
+  local durCells = {}
 
   if s.mode == "both" then
-    table.insert(cells, ui.label({
+    table.insert(durCells, ui.label({
       text = isOpen and "Open" or "Close",
       fontSize = 12,
       color = "on_surface_variant",
@@ -90,26 +90,34 @@ local function timingRow(s: types.State, h: types.Handlers, dir: string)
     }))
   end
 
-  table.insert(cells, ui.label({ text = "Duration", fontSize = 12, color = "on_surface_variant" }))
-  table.insert(cells, ui.input({
-    key = dir .. "-dur-" .. tostring(s.selected),
-    value = dur,
-    onChange = onDur,
-    width = 68,
-    controlSize = "sm",
-  }))
-  table.insert(cells, ui.label({ text = "ms", fontSize = 12, color = "on_surface_variant" }))
-  table.insert(cells, ui.label({ text = "Curve", fontSize = 12, color = "on_surface_variant" }))
-  table.insert(cells, ui.select({
-    key = dir .. "-crv-" .. tostring(s.selected),
-    options = s.curves,
-    selectedIndex = curveIndex(s, crv),
-    onChange = onCurve,
-    controlSize = "sm",
-    flexGrow = 1,
+  table.insert(durCells, ui.label({ text = "Duration", fontSize = 12, color = "on_surface_variant" }))
+  table.insert(durCells, ui.row({ gap = 4, align = "center" }, {
+    ui.input({
+      key = dir .. "-dur-" .. tostring(s.selected),
+      value = dur,
+      onChange = onDur,
+      width = 60,
+      controlSize = "sm",
+    }),
+    ui.label({ text = "ms", fontSize = 11, color = "on_surface_variant" }),
   }))
 
-  return ui.row({ gap = 8, align = "center" }, cells)
+  local curveCells = {
+    ui.label({ text = "Curve", fontSize = 12, color = "on_surface_variant" }),
+    ui.select({
+      key = dir .. "-crv-" .. tostring(s.selected),
+      options = s.curves,
+      selectedIndex = curveIndex(s, crv),
+      onChange = onCurve,
+      controlSize = "sm",
+      flexGrow = 1,
+    }),
+  }
+
+  return ui.row({ gap = 20, align = "center" }, {
+    ui.row({ gap = 8, align = "center" }, durCells),
+    ui.row({ gap = 8, align = "center", flexGrow = 1 }, curveCells),
+  })
 end
 
 local function sidebar(s: types.State, h: types.Handlers)
