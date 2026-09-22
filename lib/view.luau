@@ -185,7 +185,6 @@ local function rightPane(s: types.State, h: types.Handlers)
     }),
     ui.separator({ orientation = "horizontal" }),
     ui.row({ gap = 10, align = "center" }, {
-      ui.label({ text = "Apply to", fontSize = 12, color = "on_surface_variant", width = 60 }),
       segmented(s, h),
     }),
   }
