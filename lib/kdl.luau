@@ -17,14 +17,28 @@ local function childBlock(name, glsl, dur, crv)
   }, "\n")
 end
 
-function M.buildAnimations(openGlsl, closeGlsl, dur, crv)
-  return table.concat({
-    "animations {",
-    childBlock("window-open", openGlsl, dur, crv),
-    childBlock("window-close", closeGlsl, dur, crv),
-    "}",
-    "",
-  }, "\n")
+-- open / close: { glsl: string, duration: string, curve: string } or nil.
+-- Only the directions that are set get a child block; niri merges the rest from
+-- the user's own config. Both nil -> an inert comment (include line stays put).
+function M.buildAnimations(open, close)
+  if not open and not close then
+    return "// nirifx: nothing applied\n"
+  end
+
+  local parts = { "animations {" }
+
+  if open then
+    table.insert(parts, childBlock("window-open", open.glsl, open.duration, open.curve))
+  end
+
+  if close then
+    table.insert(parts, childBlock("window-close", close.glsl, close.duration, close.curve))
+  end
+
+  table.insert(parts, "}")
+  table.insert(parts, "")
+
+  return table.concat(parts, "\n")
 end
 
 function M.withInclude(cfg)

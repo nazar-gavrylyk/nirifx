@@ -2,24 +2,35 @@
 
 export type Status = "idle" | "cloning" | "applying"
 
+export type Mode = "open" | "close" | "both"
+
+export type Slot = { shader: string, duration: string, curve: string }
+
 export type State = {
   shaders: { string },
   selected: string?,
-  duration: string,
-  curve: string,
+  mode: Mode,
+  openDur: string,
+  openCurve: string,
+  closeDur: string,
+  closeCurve: string,
   curves: { string },
   status: Status,
   errorMsg: string?,
-  applied: string?,
+  applied: { open: Slot?, close: Slot? },
 }
 
 export type Handlers = {
   select: (name: string) -> (),
   fetch: () -> (),
   apply: () -> (),
+  clear: () -> (),
   close: () -> (),
-  setDuration: (v: string) -> (),
-  setCurve: (v: string) -> (),
+  setMode: (m: string) -> (),
+  setOpenDur: (v: string) -> (),
+  setOpenCurve: (index: string, text: string) -> (),
+  setCloseDur: (v: string) -> (),
+  setCloseCurve: (index: string, text: string) -> (),
 }
 
 return {}

@@ -17,13 +17,24 @@ one without hand-editing your niri config.
 
 ## Use
 
+The panel is two panes: a scrollable shader list on the left (with a refresh
+icon and the shader count), the config for the selected shader on the right.
+
 - **Fetch shaders** — shallow-clones the shader repo into the plugin data dir
-  (once; **Refresh** does `git pull`).
-- Pick a shader; duration/curve seed from its `config`, both editable.
-- **Apply** — writes an `animations { window-open / window-close }` override to
-  `nirifx.kdl` next to your `config.kdl`, and ensures `include "nirifx.kdl"` is
-  the last line of `config.kdl`. niri merges it over your other animation
-  settings, hot-reloads; open/close a window to see it.
+  (once; the refresh icon does `git pull`).
+- Pick a shader. Its name shows where it is currently applied
+  (`on open` / `on close` / `on open + close` / `not applied`).
+- **Apply to** — choose `Open`, `Close`, or `Both`. `window-open` and
+  `window-close` are independent: you can run one shader on open and a different
+  one on close, each with its own duration and curve. Duration/curve seed from
+  the shader's `config`, both editable.
+- **Apply** — writes only the chosen direction(s) to `nirifx.kdl` next to your
+  `config.kdl`, and ensures `include "nirifx.kdl"` is the last line of
+  `config.kdl`. niri merges it over your other animation settings, hot-reloads;
+  open/close a window to see it.
+- **Clear** — removes the selected shader from the chosen direction(s). When
+  nothing is left applied, `nirifx.kdl` becomes an inert comment and niri falls
+  back to your own animation config (the `include` line stays).
 
 ## Settings
 
@@ -33,11 +44,11 @@ one without hand-editing your niri config.
 ## Layout
 
 ```
-panel.luau        entry: state, handlers, Apply orchestration, onOpen
-lib/types.luau     shared Luau types — Status, State, Handlers
-lib/kdl.luau       pure text — buildAnimations, withInclude
+panel.luau        entry: state, handlers, Apply/Clear orchestration, onOpen
+lib/types.luau     shared Luau types — Status, Mode, Slot, State, Handlers
+lib/kdl.luau       pure text — buildAnimations(open?, close?), withInclude
 lib/shaders.luau   repo clone/pull, list, per-shader config + glsl
-lib/view.luau      build(state, handlers) -> ui tree
+lib/view.luau      build(state, handlers) -> two-pane ui tree
 ```
 
 ## Dev

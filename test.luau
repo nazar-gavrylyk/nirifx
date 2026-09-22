@@ -13,11 +13,25 @@ local function ok(cond, msg)
 end
 
 do
-  local out = kdl.buildAnimations("OPEN_SRC\n", "  CLOSE_SRC  ", "250", "ease-out-expo")
+  local out = kdl.buildAnimations(
+    { glsl = "OPEN_SRC\n", duration = "250", curve = "ease-out-expo" },
+    { glsl = "  CLOSE_SRC  ", duration = "300", curve = "linear" }
+  )
   local want = 'animations {\n'
     .. '  window-open {\n    duration-ms 250\n    curve "ease-out-expo"\n    custom-shader r#"\nOPEN_SRC\n"#\n  }\n'
-    .. '  window-close {\n    duration-ms 250\n    curve "ease-out-expo"\n    custom-shader r#"\n  CLOSE_SRC\n"#\n  }\n}\n'
-  ok(out == want, "override block exact shape (trailing glsl whitespace trimmed)")
+    .. '  window-close {\n    duration-ms 300\n    curve "linear"\n    custom-shader r#"\n  CLOSE_SRC\n"#\n  }\n}\n'
+  ok(out == want, "both directions, independent timing (trailing glsl whitespace trimmed)")
+end
+
+do
+  local out = kdl.buildAnimations({ glsl = "OPEN_SRC", duration = "120", curve = "linear" }, nil)
+  local want = 'animations {\n'
+    .. '  window-open {\n    duration-ms 120\n    curve "linear"\n    custom-shader r#"\nOPEN_SRC\n"#\n  }\n}\n'
+  ok(out == want, "open-only omits the window-close block")
+end
+
+do
+  ok(kdl.buildAnimations(nil, nil) == "// nirifx: nothing applied\n", "nothing applied -> inert comment")
 end
 
 do

@@ -25,12 +25,15 @@ local STATE_PATH = (noctalia.pluginDataDir() :: string) .. "/state.json"
 local state: types.State = {
   shaders = {},
   selected = nil,
-  duration = "250",
-  curve = "ease-out-cubic",
+  mode = "both",
+  openDur = "250",
+  openCurve = "ease-out-cubic",
+  closeDur = "250",
+  closeCurve = "ease-out-cubic",
   curves = { "ease-out-cubic", "ease-out-quad", "ease-out-expo", "linear" },
   status = "idle",
   errorMsg = nil,
-  applied = nil,
+  applied = {},
 }
 
 local render: () -> ()
@@ -46,30 +49,76 @@ local function contains(t: { string }, v: string): boolean
   return false
 end
 
-local function loadApplied(): string?
+local function rememberCurve(crv: string)
+  if not contains(state.curves, crv) then
+    table.insert(state.curves, crv)
+  end
+end
+
+local function loadApplied(): { open: types.Slot?, close: types.Slot? }
   local raw = noctalia.readFile(STATE_PATH)
 
   if not raw then
-    return nil
+    return {}
   end
 
   local decoded = noctalia.json.decode(raw)
 
-  if type(decoded) ~= "table" or type(decoded.applied) ~= "string" then
-    return nil
+  if type(decoded) ~= "table" or type(decoded.applied) ~= "table" then
+    return {}
   end
 
-  return decoded.applied
+  local function slot(x): types.Slot?
+    if type(x) ~= "table" or type(x.shader) ~= "string" then
+      return nil
+    end
+
+    return {
+      shader = x.shader,
+      duration = tostring(x.duration or "250"),
+      curve = tostring(x.curve or "ease-out-cubic"),
+    }
+  end
+
+  return { open = slot(decoded.applied.open), close = slot(decoded.applied.close) }
+end
+
+local function appliedSlots(name: string): (boolean, boolean)
+  local o = state.applied.open ~= nil and state.applied.open.shader == name
+  local c = state.applied.close ~= nil and state.applied.close.shader == name
+
+  return o, c
 end
 
 local function selectShader(name: string)
   state.selected = name
-  local dur, crv = shaders.readConfig(name)
-  state.duration = dur
-  state.curve = crv
 
-  if not contains(state.curves, crv) then
-    table.insert(state.curves, crv)
+  local cfgDur, cfgCrv = shaders.readConfig(name)
+  local onOpen, onClose = appliedSlots(name)
+
+  if onOpen then
+    state.openDur, state.openCurve = state.applied.open.duration, state.applied.open.curve
+  else
+    state.openDur, state.openCurve = cfgDur, cfgCrv
+  end
+
+  if onClose then
+    state.closeDur, state.closeCurve = state.applied.close.duration, state.applied.close.curve
+  else
+    state.closeDur, state.closeCurve = cfgDur, cfgCrv
+  end
+
+  rememberCurve(state.openCurve)
+  rememberCurve(state.closeCurve)
+
+  if onOpen and onClose then
+    state.mode = "both"
+  elseif onOpen then
+    state.mode = "open"
+  elseif onClose then
+    state.mode = "close"
+  else
+    state.mode = "both"
   end
 
   state.errorMsg = nil
@@ -104,26 +153,31 @@ local function doFetch()
   end)
 end
 
-local function doApply()
-  if not state.selected then
-    return
+local function parseDur(v: string): string?
+  return string.match(v, "^%s*(%d+)%s*$")
+end
+
+local function slotSpec(slot: types.Slot?, which: string)
+  if not slot then
+    return nil
   end
 
-  local dur = string.match(state.duration, "^%s*(%d+)%s*$")
+  local open, close = shaders.glsl(slot.shader)
 
-  if not dur then
-    state.errorMsg = "Duration must be a whole number of milliseconds."
-    render()
-    return
-  end
+  return {
+    glsl = (which == "open") and open or close,
+    duration = slot.duration,
+    curve = slot.curve,
+  }
+end
 
-  state.duration = dur
+local function writeApplied()
   state.status = "applying"
   state.errorMsg = nil
   render()
 
-  local openGlsl, closeGlsl = shaders.glsl(state.selected)
-  local ok, err = noctalia.writeFile(NIRIFX_PATH, kdl.buildAnimations(openGlsl, closeGlsl, dur, state.curve))
+  local body = kdl.buildAnimations(slotSpec(state.applied.open, "open"), slotSpec(state.applied.close, "close"))
+  local ok, err = noctalia.writeFile(NIRIFX_PATH, body)
 
   if not ok then
     state.status = "idle"
@@ -142,34 +196,103 @@ local function doApply()
     return
   end
 
-  state.applied = state.selected
   noctalia.writeFile(STATE_PATH, (noctalia.json.encode({ applied = state.applied }) :: string))
   state.status = "idle"
-  noctalia.notify("nirifx", "Applied " .. (state.applied :: string) .. " — open or close a window to see it.")
+  noctalia.notify("nirifx", "Applied — open or close a window to see it.")
 
   render()
+end
+
+local function doApply()
+  if not state.selected then
+    return
+  end
+
+  local wantOpen = state.mode ~= "close"
+  local wantClose = state.mode ~= "open"
+
+  local od, cd
+
+  if wantOpen then
+    od = parseDur(state.openDur)
+
+    if not od then
+      state.errorMsg = "Open duration must be a whole number of milliseconds."
+      render()
+      return
+    end
+  end
+
+  if wantClose then
+    cd = parseDur(state.closeDur)
+
+    if not cd then
+      state.errorMsg = "Close duration must be a whole number of milliseconds."
+      render()
+      return
+    end
+  end
+
+  if wantOpen then
+    state.openDur = od
+    state.applied.open = { shader = state.selected, duration = od, curve = state.openCurve }
+  end
+
+  if wantClose then
+    state.closeDur = cd
+    state.applied.close = { shader = state.selected, duration = cd, curve = state.closeCurve }
+  end
+
+  writeApplied()
+end
+
+local function doClear()
+  if not state.selected then
+    return
+  end
+
+  local onOpen, onClose = appliedSlots(state.selected)
+
+  if state.mode ~= "close" and onOpen then
+    state.applied.open = nil
+  end
+
+  if state.mode ~= "open" and onClose then
+    state.applied.close = nil
+  end
+
+  writeApplied()
 end
 
 handlers = {
   select = selectShader,
   fetch = doFetch,
   apply = doApply,
+  clear = doClear,
   close = function()
     panel.close()
   end,
-  setDuration = function(v: string)
-    state.duration = v
-  end,
-  setCurve = function(v: string)
-    local i = tonumber(v)
-
-    if not i then
-      render()
-      return
-    end
-
-    state.curve = state.curves[i + 1] or state.curves[i] or state.curve
+  setMode = function(m: string)
+    state.mode = m
     render()
+  end,
+  setOpenDur = function(v: string)
+    state.openDur = v
+  end,
+  setCloseDur = function(v: string)
+    state.closeDur = v
+  end,
+  setOpenCurve = function(_index: string, text: string)
+    if text ~= "" then
+      state.openCurve = text
+      render()
+    end
+  end,
+  setCloseCurve = function(_index: string, text: string)
+    if text ~= "" then
+      state.closeCurve = text
+      render()
+    end
   end,
 }
 
@@ -181,8 +304,11 @@ function onOpen(_context: string?)
   state.applied = loadApplied()
   state.shaders = shaders.list()
 
-  if state.applied and contains(state.shaders, state.applied) then
-    selectShader(state.applied)
+  local pick = (state.applied.open and state.applied.open.shader)
+    or (state.applied.close and state.applied.close.shader)
+
+  if pick and contains(state.shaders, pick) then
+    selectShader(pick)
     return
   end
 
