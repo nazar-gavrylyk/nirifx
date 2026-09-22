@@ -113,6 +113,7 @@ local function timingRow(s: types.State, h: types.Handlers, dir: string)
 end
 
 local function sidebar(s: types.State, h: types.Handlers)
+  local cloning = s.status == "cloning"
   local rows = {}
 
   for _, name in ipairs(s.shaders) do
@@ -126,6 +127,7 @@ local function sidebar(s: types.State, h: types.Handlers)
         contentAlign = "start",
         flexGrow = 1,
         controlSize = "sm",
+        enabled = not cloning,
         selected = n == s.selected,
         variant = (n == s.selected) and "primary" or "ghost",
         onClick = function()
@@ -141,7 +143,7 @@ local function sidebar(s: types.State, h: types.Handlers)
     table.insert(rows, ui.row({ gap = 4, align = "center" }, cells))
   end
 
-  local count = (s.status == "cloning") and "…" or tostring(#s.shaders)
+  local count = tostring(#s.shaders)
 
   return ui.column({ width = SIDEBAR_W, gap = 6, paddingH = 10, paddingV = 10 }, {
     ui.row({ align = "center", gap = 6 }, {
@@ -150,7 +152,7 @@ local function sidebar(s: types.State, h: types.Handlers)
         glyph = "refresh",
         variant = "ghost",
         controlSize = "sm",
-        enabled = s.status ~= "cloning",
+        enabled = not cloning,
         onClick = h.fetch,
       }),
       ui.label({ text = count, fontSize = 12, color = "on_surface_variant" }),
@@ -241,8 +243,6 @@ function M.build(s: types.State, h: types.Handlers)
 
   if s.errorMsg then
     note = ui.label({ text = s.errorMsg, color = "error" })
-  elseif s.status == "cloning" then
-    note = ui.label({ text = "Fetching shaders…", color = "on_surface_variant" })
   elseif s.status == "applying" then
     note = ui.label({ text = "Applying…", color = "on_surface_variant" })
   end
