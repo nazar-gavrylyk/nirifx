@@ -121,7 +121,7 @@ local function sidebar(s: types.State, h: types.Handlers)
     local onOpen, onClose = isApplied(s, n)
 
     table.insert(rows, ui.button({
-      key = "s-" .. n,
+      key = "s-" .. n .. ((onOpen or onClose) and "-a" or "-u"),
       text = n,
       glyph = (onOpen or onClose) and "point-filled" or nil,
       glyphSize = 8,
