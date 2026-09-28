@@ -34,6 +34,7 @@ local state: types.State = {
   status = "idle",
   errorMsg = nil,
   applied = {},
+  favorites = {},
 }
 
 local render: () -> ()
@@ -55,17 +56,17 @@ local function rememberCurve(crv: string)
   end
 end
 
-local function loadApplied(): { open: types.Slot?, close: types.Slot? }
+local function loadState(): ({ open: types.Slot?, close: types.Slot? }, { [string]: boolean })
   local raw = noctalia.readFile(STATE_PATH)
 
   if not raw then
-    return {}
+    return {}, {}
   end
 
   local decoded = noctalia.json.decode(raw)
 
-  if type(decoded) ~= "table" or type(decoded.applied) ~= "table" then
-    return {}
+  if type(decoded) ~= "table" then
+    return {}, {}
   end
 
   local function slot(x): types.Slot?
@@ -80,7 +81,23 @@ local function loadApplied(): { open: types.Slot?, close: types.Slot? }
     }
   end
 
-  return { open = slot(decoded.applied.open), close = slot(decoded.applied.close) }
+  local applied = { open = nil, close = nil }
+
+  if type(decoded.applied) == "table" then
+    applied = { open = slot(decoded.applied.open), close = slot(decoded.applied.close) }
+  end
+
+  local favorites: { [string]: boolean } = {}
+
+  if type(decoded.favorites) == "table" then
+    for name, v in pairs(decoded.favorites) do
+      if v == true and type(name) == "string" then
+        favorites[name] = true
+      end
+    end
+  end
+
+  return applied, favorites
 end
 
 local function appliedSlots(name: string): (boolean, boolean)
@@ -171,6 +188,10 @@ local function slotSpec(slot: types.Slot?, which: string)
   }
 end
 
+local function saveStateFile()
+  noctalia.writeFile(STATE_PATH, (noctalia.json.encode({ applied = state.applied, favorites = state.favorites }) :: string))
+end
+
 local function writeApplied()
   state.status = "applying"
   state.errorMsg = nil
@@ -196,7 +217,7 @@ local function writeApplied()
     return
   end
 
-  noctalia.writeFile(STATE_PATH, (noctalia.json.encode({ applied = state.applied }) :: string))
+  saveStateFile()
   state.status = "idle"
   noctalia.notify("nirifx", "Applied — open or close a window to see it.")
 
@@ -244,6 +265,18 @@ local function doApply()
   end
 
   writeApplied()
+end
+
+local function toggleFavorite(name: string)
+  state.favorites[name] = not state.favorites[name] or nil
+  saveStateFile()
+  render()
+end
+
+function onFavContextActivate(actionId: string, context: string?)
+  if actionId == "toggle-fav" and type(context) == "string" then
+    toggleFavorite(context)
+  end
 end
 
 local function doClear()
@@ -294,6 +327,7 @@ handlers = {
       render()
     end
   end,
+  toggleFavorite = toggleFavorite,
 }
 
 render = function()
@@ -301,7 +335,7 @@ render = function()
 end
 
 function onOpen(_context: string?)
-  state.applied = loadApplied()
+  state.applied, state.favorites = loadState()
   state.shaders = shaders.list()
 
   local pick = (state.applied.open and state.applied.open.shader)

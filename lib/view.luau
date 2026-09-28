@@ -122,27 +122,61 @@ end
 
 local function sidebar(s: types.State, h: types.Handlers)
   local cloning = s.status == "cloning"
-  local rows = {}
+  local favs, rest = {}, {}
 
   for _, name in ipairs(s.shaders) do
+    if s.favorites[name] then
+      table.insert(favs, name)
+    else
+      table.insert(rest, name)
+    end
+  end
+
+  local ordered = favs
+
+  for _, name in ipairs(rest) do
+    table.insert(ordered, name)
+  end
+
+  local rows = {}
+
+  for _, name in ipairs(ordered) do
     local n = name
     local onOpen, onClose = isApplied(s, n)
+    local applied = onOpen or onClose
+    local fav = s.favorites[n] == true
+    local isSelected = n == s.selected
 
-    table.insert(rows, ui.button({
-      key = "s-" .. n .. ((onOpen or onClose) and "-a" or "-u"),
+    local btn = ui.button({
+      key = "s-" .. n .. (applied and "-a" or "-u"),
       text = n,
-      glyph = (onOpen or onClose) and "point-filled" or nil,
+      glyph = fav and "star-filled" or nil,
       glyphSize = 8,
       contentAlign = "start",
       flexGrow = 1,
       controlSize = "sm",
       enabled = not cloning,
-      selected = n == s.selected,
-      variant = (n == s.selected) and "primary" or "ghost",
+      selected = isSelected,
+      variant = isSelected and "primary" or "ghost",
       onClick = function()
         h.select(n)
       end,
-    }))
+      onRightClick = function()
+        panel.openContextMenu({
+          items = {
+            { id = "toggle-fav", label = fav and "Remove favorite" or "Add favorite" },
+          },
+          onActivate = "onFavContextActivate",
+          context = n,
+        })
+      end,
+    })
+
+    if applied and not isSelected then
+      table.insert(rows, ui.row({ key = "row-" .. n, fill = "primary/0.12", radius = 6 }, { btn }))
+    else
+      table.insert(rows, btn)
+    end
   end
 
   local count = tostring(#s.shaders)
