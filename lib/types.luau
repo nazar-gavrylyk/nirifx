@@ -18,7 +18,7 @@ export type State = {
   status: Status,
   errorMsg: string?,
   applied: { open: Slot?, close: Slot? },
-  favorites: { [string]: boolean },
+  favorites: { [string]: boolean? },
 }
 
 export type Handlers = {

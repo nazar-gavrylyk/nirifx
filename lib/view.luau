@@ -261,12 +261,12 @@ end
 
 function M.build(s: types.State, h: types.Handlers)
   local shell = {
-    ui.row({ paddingH = 14, paddingV = 10, align = "center", gap = 8 }, {
-      ui.glyph({ name = "sparkles", size = 16, color = "primary" }),
+    ui.row({ paddingH = 0, paddingV = 0, align = "center", gap = 8 }, {
+      ui.glyph({ name = "sparkles", size = 18, color = "primary" }),
       ui.label({ text = "Nirifx", fontSize = 15, fontWeight = "semibold", color = "on_surface", flexGrow = 1 }),
       ui.button({ glyph = "close", variant = "ghost", controlSize = "sm", onClick = h.close }),
     }),
-    ui.separator({ orientation = "horizontal" }),
+    ui.separator({ orientation = "horizontal", spacing = 2.5 }),
     ui.row({ flexGrow = 1 }, {
       sidebar(s, h),
       ui.separator({ orientation = "vertical" }),

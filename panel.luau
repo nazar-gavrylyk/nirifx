@@ -56,7 +56,7 @@ local function rememberCurve(crv: string)
   end
 end
 
-local function loadState(): ({ open: types.Slot?, close: types.Slot? }, { [string]: boolean })
+local function loadState(): ({ open: types.Slot?, close: types.Slot? }, { [string]: boolean? })
   local raw = noctalia.readFile(STATE_PATH)
 
   if not raw then
@@ -87,7 +87,7 @@ local function loadState(): ({ open: types.Slot?, close: types.Slot? }, { [strin
     applied = { open = slot(decoded.applied.open), close = slot(decoded.applied.close) }
   end
 
-  local favorites: { [string]: boolean } = {}
+  local favorites: { [string]: boolean? } = {}
 
   if type(decoded.favorites) == "table" then
     for name, v in pairs(decoded.favorites) do
@@ -114,13 +114,15 @@ local function selectShader(name: string)
   local onOpen, onClose = appliedSlots(name)
 
   if onOpen then
-    state.openDur, state.openCurve = state.applied.open.duration, state.applied.open.curve
+    local slot = state.applied.open :: types.Slot
+    state.openDur, state.openCurve = slot.duration, slot.curve
   else
     state.openDur, state.openCurve = cfgDur, cfgCrv
   end
 
   if onClose then
-    state.closeDur, state.closeCurve = state.applied.close.duration, state.applied.close.curve
+    local slot = state.applied.close :: types.Slot
+    state.closeDur, state.closeCurve = slot.duration, slot.curve
   else
     state.closeDur, state.closeCurve = cfgDur, cfgCrv
   end
@@ -306,7 +308,7 @@ handlers = {
     panel.close()
   end,
   setMode = function(m: string)
-    state.mode = m
+    state.mode = m :: types.Mode
     render()
   end,
   setOpenDur = function(v: string)
