@@ -4,6 +4,8 @@ A [Noctalia](https://github.com/noctalia-dev/noctalia-shell) panel plugin for br
 [niri](https://github.com/YaLTeR/niri) window-open/close GLSL shaders and applying
 them without hand-editing your niri config.
 
+All shaders live in [nazar-gavrylyk/niri-shaders](https://github.com/nazar-gavrylyk/niri-shaders).
+
 ## Preview
 
 ![nirifx panel](assets/preview.png)
@@ -22,7 +24,7 @@ them without hand-editing your niri config.
 
 ## Usage
 
-- **Fetch shaders** shallow-clones the shader repo. The refresh icon runs `git pull`.
+- **Fetch shaders** shallow-clones the [shader repo](https://github.com/nazar-gavrylyk/niri-shaders) (or your own, see Settings). The refresh icon runs `git pull`.
 - **Pick a shader.** Its row shows where it's applied. Right-click a row to mark it as a favorite, and favorites stay at the top.
 - **Choose Open, Close or Both.** Each direction is independent and has its own duration and curve, which start from the shader's `config`.
 - **Apply** writes `nirifx.kdl` next to `config.kdl` and adds `include "nirifx.kdl"` as the last line. niri merges it over your animations and hot-reloads.
